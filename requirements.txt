@@ -1,0 +1,5 @@
+﻿opencv-python
+easyocr
+googletrans==4.0.2
+streamlit
+numpy
