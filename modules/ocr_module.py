@@ -1,6 +1,5 @@
 import os
 
-# Tránh lỗi OpenMP bị nạp trùng trong một số môi trường Anaconda/Windows.
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
 import cv2
@@ -8,12 +7,9 @@ import easyocr
 
 from modules.image_handler import CONFIDENCE_THRESHOLD
 
-
 OCR_SCALE = 2.0
 
-
 def enhance_image_for_ocr(image):
-    """Tăng tương phản để OCR đọc chữ nhỏ/mờ tốt hơn."""
     lab_image = cv2.cvtColor(image, cv2.COLOR_BGR2LAB)
     light_channel, a_channel, b_channel = cv2.split(lab_image)
 
@@ -26,7 +22,6 @@ def enhance_image_for_ocr(image):
 
 
 def resize_for_ocr(image, scale=OCR_SCALE):
-    """Phóng to ảnh trước khi OCR, đồng thời trả về tỉ lệ để quy đổi bbox."""
     if scale <= 1:
         return image, 1.0
 
@@ -37,12 +32,10 @@ def resize_for_ocr(image, scale=OCR_SCALE):
 
 
 def create_reader():
-    """Tạo bộ nhận dạng EasyOCR cho tiếng Anh."""
     return easyocr.Reader(["en"], gpu=False)
 
 
 def normalize_ocr_text(text):
-    """Chuẩn hóa nhẹ văn bản OCR nhưng không đoán/sửa từ theo ảnh cụ thể."""
     if not text:
         return ""
 
@@ -54,7 +47,6 @@ def normalize_ocr_text(text):
 
 
 def is_valid_ocr_text(text):
-    """Loại bỏ các vùng nhận dạng giống nhiễu hơn là chữ thật."""
     text_without_space = text.replace(" ", "")
 
     if not any(character.isalpha() for character in text_without_space):
@@ -110,7 +102,6 @@ def detect_text(image, reader=None, confidence_threshold=CONFIDENCE_THRESHOLD):
                 }
             )
 
-    # Sắp xếp từ trên xuống dưới, trái sang phải để ghép câu dễ đọc hơn.
     ocr_results.sort(
         key=lambda item: (
             min(point[1] for point in item["bbox"]),

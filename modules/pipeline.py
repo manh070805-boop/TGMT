@@ -5,7 +5,6 @@ from modules.translator import translate_text_to_vietnamese
 
 
 def join_english_text(ocr_results):
-    """Ghép các dòng chữ OCR thành một đoạn tiếng Anh."""
     texts = [item["text"] for item in ocr_results if item["text"]]
     return " ".join(texts)
 
@@ -16,7 +15,6 @@ def process_image(
     reader=None,
     translate=True,
 ):
-    """Pipeline chính: đọc ảnh, OCR, vẽ khung, tùy chọn dịch và lưu kết quả."""
     ensure_directories()
 
     image = read_image(image_path)
