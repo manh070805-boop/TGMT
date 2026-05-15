@@ -1,7 +1,27 @@
+from pathlib import Path
+
+import cv2
+
 from modules.drawer import draw_no_text_message, draw_ocr_results, save_result_image
-from modules.image_handler import DEFAULT_IMAGE_PATH, DEFAULT_OUTPUT_PATH, ensure_directories, read_image
 from modules.ocr_module import detect_text
 from modules.translator import translate_text_to_vietnamese
+
+DEFAULT_IMAGE_PATH = "images/test.jpg"
+DEFAULT_OUTPUT_PATH = "outputs/result.jpg"
+
+
+def ensure_directories():
+    Path("images").mkdir(exist_ok=True)
+    Path("outputs").mkdir(exist_ok=True)
+    Path("models").mkdir(exist_ok=True)
+
+
+def read_image(image_path):
+    path = Path(image_path)
+    if not path.exists():
+        return None
+
+    return cv2.imread(str(path))
 
 
 def join_english_text(ocr_results):
@@ -45,7 +65,7 @@ def process_image(
         save_result_image(result_image, output_path)
         return {
             "success": False,
-            "message": "Không nhận dạng được chữ có confidence > 0.4.",
+            "message": "Không nhận dạng được chữ.",
             "english_text": "",
             "vietnamese_text": "Không có văn bản để dịch.",
             "ocr_results": [],

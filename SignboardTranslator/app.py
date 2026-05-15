@@ -3,9 +3,8 @@ import hashlib
 
 import streamlit as st
 
-from modules.image_handler import DEFAULT_OUTPUT_PATH
+from modules.pipeline import DEFAULT_OUTPUT_PATH, process_image
 from modules.ocr_module import create_reader
-from modules.pipeline import process_image
 from modules.translator import translate_text_to_vietnamese
 
 
@@ -39,7 +38,6 @@ SESSION_KEYS = (
 
 @st.cache_resource
 def load_reader():
-    """Tải EasyOCR một lần để Streamlit chạy nhanh hơn."""
     return create_reader()
 
 
@@ -49,6 +47,8 @@ def reset_processing_state():
 
 
 def get_uploaded_file_id(uploaded_file):
+    if uploaded_file is None:
+        return None, None
     uploaded_bytes = uploaded_file.getvalue()
     return hashlib.md5(uploaded_bytes).hexdigest(), uploaded_bytes
 
@@ -58,13 +58,6 @@ def get_output_image_bytes(output_path):
     if not path.exists():
         return None
     return path.read_bytes()
-
-
-def get_average_confidence(ocr_results):
-    if not ocr_results:
-        return 0
-    total_confidence = sum(item.get("confidence", 0) for item in ocr_results)
-    return round((total_confidence / len(ocr_results)) * 100)
 
 
 def render_header():
@@ -83,34 +76,6 @@ def render_header():
         """,
         unsafe_allow_html=True,
     )
-
-
-def render_metrics(result, english_text, vietnamese_text):
-    detected_count = len(result.get("ocr_results", []))
-    average_confidence = get_average_confidence(result.get("ocr_results", []))
-    translation_status = "Đã dịch" if vietnamese_text.strip() else "Chưa dịch"
-    word_count = len(english_text.split())
-
-    st.markdown(
-        f"""
-        <div class="metric-row">
-            <div class="metric-card">
-                <div class="metric-label">Vùng chữ</div>
-                <div class="metric-value">{detected_count}</div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-label">Độ tin cậy TB</div>
-                <div class="metric-value">{average_confidence}%</div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-label">Từ OCR / Dịch</div>
-                <div class="metric-value">{word_count} / {translation_status}</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
 
 def render_result_status(result):
     if result["success"]:
@@ -212,53 +177,57 @@ Path("images").mkdir(exist_ok=True)
 input_path = Path("images/uploaded_image.jpg")
 file_id, uploaded_bytes = get_uploaded_file_id(uploaded_file)
 
-if st.session_state.get("file_id") and st.session_state.get("file_id") != file_id:
-    reset_processing_state()
+if file_id is not None:
+    if st.session_state.get("file_id") and st.session_state.get("file_id") != file_id:
+        reset_processing_state()
 
-if analyze_clicked:
-    input_path.write_bytes(uploaded_bytes)
+    if analyze_clicked:
+        input_path.write_bytes(uploaded_bytes)
 
-    with st.spinner("Đang nhận diện chữ bằng AI..."):
-        result = process_image(
-            image_path=str(input_path),
-            output_path=DEFAULT_OUTPUT_PATH,
-            reader=load_reader(),
-            translate=False,
-        )
+        with st.spinner("Đang nhận diện chữ bằng AI..."):
+            result = process_image(
+                image_path=str(input_path),
+                output_path=DEFAULT_OUTPUT_PATH,
+                reader=load_reader(),
+                translate=False,
+            )
 
-    st.session_state["file_id"] = file_id
-    st.session_state["ocr_result"] = result
-    st.session_state["edited_english_text"] = result["english_text"]
-    st.session_state["vietnamese_text"] = ""
-    st.session_state["last_translated_text"] = ""
+        st.session_state["file_id"] = file_id
+        st.session_state["ocr_result"] = result
+        st.session_state["edited_english_text"] = result["english_text"]
+        st.session_state["vietnamese_text"] = ""
+        st.session_state["last_translated_text"] = ""
 
 
-if st.session_state.get("file_id") != file_id or "ocr_result" not in st.session_state:
-    preview_column, guide_column = st.columns([1, 1], gap="large")
+    if st.session_state.get("file_id") != file_id or "ocr_result" not in st.session_state:
+        preview_column, guide_column = st.columns([1, 1], gap="large")
 
-    with preview_column:
-        with st.container(border=True):
+        with preview_column:
+            with st.container(border=True):
+                st.markdown(
+                    '<div class="section-heading"><h2 class="section-title">Ảnh đã chọn</h2><span class="section-note">Chưa phân tích</span></div>',
+                    unsafe_allow_html=True,
+                )
+                st.image(uploaded_bytes, use_container_width=True)
+
+        with guide_column:
             st.markdown(
-                '<div class="section-heading"><h2 class="section-title">Ảnh đã chọn</h2><span class="section-note">Chưa phân tích</span></div>',
+                """
+                <div class="empty-state">
+                    <div>
+                        <div class="empty-icon">+</div>
+                        <div class="empty-title">Sẵn sàng phân tích ảnh</div>
+                        <p class="empty-copy">Bấm nút <strong>Phân tích ảnh</strong> ở thanh bên trái để chạy OCR. Sau khi có kết quả, bạn có thể chỉnh văn bản nhận diện rồi dịch sang tiếng Việt.</p>
+                    </div>
+                </div>
+                """,
                 unsafe_allow_html=True,
             )
-            st.image(uploaded_bytes, use_container_width=True)
+        st.stop()
 
-    with guide_column:
-        st.markdown(
-            """
-            <div class="empty-state">
-                <div>
-                    <div class="empty-icon">+</div>
-                    <div class="empty-title">Sẵn sàng phân tích ảnh</div>
-                    <p class="empty-copy">Bấm nút <strong>Phân tích ảnh</strong> ở thanh bên trái để chạy OCR. Sau khi có kết quả, bạn có thể chỉnh văn bản nhận diện rồi dịch sang tiếng Việt.</p>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+
+if "ocr_result" not in st.session_state:
     st.stop()
-
 
 result = st.session_state["ocr_result"]
 edited_english_text = st.session_state.get("edited_english_text", "")
@@ -268,8 +237,6 @@ if vietnamese_text and st.session_state.get("last_translated_text") != edited_en
     st.session_state["vietnamese_text"] = ""
     st.session_state["last_translated_text"] = ""
     vietnamese_text = ""
-
-render_metrics(result, edited_english_text, vietnamese_text)
 
 image_column, work_column = st.columns([1, 1], gap="large")
 

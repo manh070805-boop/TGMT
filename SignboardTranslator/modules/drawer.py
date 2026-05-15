@@ -1,13 +1,10 @@
-from pathlib import Path
-
 import cv2
 import numpy as np
 
-from modules.image_handler import DEFAULT_OUTPUT_PATH
+from pathlib import Path
 
 
 def draw_no_text_message(image):
-    """Vẽ thông báo đơn giản lên ảnh khi không tìm thấy chữ."""
     result_image = image.copy()
     cv2.putText(
         result_image,
@@ -22,7 +19,6 @@ def draw_no_text_message(image):
 
 
 def draw_ocr_results(image, ocr_results):
-    """Vẽ khung vùng chữ và nhãn OCR lên ảnh."""
     result_image = image.copy()
     image_height, image_width = result_image.shape[:2]
 
@@ -50,8 +46,6 @@ def draw_ocr_results(image, ocr_results):
         )
 
         label_x = max(padding, min(x_min, image_width - text_width - padding))
-
-        # Nếu bbox nằm sát mép trên, đưa nhãn xuống dưới để không bị tràn khỏi ảnh.
         label_y = y_min - padding
         if label_y - text_height - baseline - padding < 0:
             label_y = y_max + text_height + baseline + padding
@@ -75,8 +69,7 @@ def draw_ocr_results(image, ocr_results):
     return result_image
 
 
-def save_result_image(image, output_path=DEFAULT_OUTPUT_PATH):
-    """Lưu ảnh kết quả ra file."""
+def save_result_image(image, output_path):
     output_file = Path(output_path)
     output_file.parent.mkdir(parents=True, exist_ok=True)
     return cv2.imwrite(str(output_file), image)

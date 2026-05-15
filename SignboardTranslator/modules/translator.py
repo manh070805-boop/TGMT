@@ -4,7 +4,6 @@ from threading import Thread
 
 
 def _wait_async_in_thread(awaitable):
-    """Chạy coroutine trong thread riêng khi môi trường đã có event loop."""
     result_box = {}
 
     def runner():
@@ -27,7 +26,6 @@ def _wait_async_in_thread(awaitable):
 
 
 def _resolve_maybe_async(value):
-    """Hỗ trợ cả googletrans kiểu sync và async."""
     if not inspect.isawaitable(value):
         return value
 
@@ -40,9 +38,8 @@ def _resolve_maybe_async(value):
 
 
 def _ensure_cgi_compatibility():
-    """Bổ sung cgi.parse_header khi chạy Python 3.13 trở lên."""
     try:
-        import cgi  # noqa: F401
+        import cgi  
         return
     except ModuleNotFoundError:
         pass
@@ -70,7 +67,6 @@ def _ensure_cgi_compatibility():
 
 
 def translate_text_to_vietnamese(english_text):
-    """Dịch văn bản tiếng Anh sang tiếng Việt bằng googletrans."""
     if not english_text.strip():
         return "Không có văn bản tiếng Anh để dịch."
 
